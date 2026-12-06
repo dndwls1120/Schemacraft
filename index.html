@@ -873,6 +873,7 @@ const mhp=Math.round(T.hp*({battle:[0,1,1.45,1.9,2.35,2.8],elite:[0,1,2,2.4,3,3.
 return {side:'e',i,nm:'',lv:Math.min(lv,S.level+3),mhp,hp:mhp,shp:mhp,sp:0,spd:[T.sp[0]+Math.floor((sch-1)/2),T.sp[1]+Math.floor((sch-1)/2)],act:(T.act||1)+(tt==='elite'?(sch>=4?1:0):tt==='boss'?(sch>=3?1:0):0),big:i===0&&(t==='boss'||t==='final'),
 stag:[...T.stag],stg:false,bleed:{p:0,c:0},affs:[],
 sk:T.sk.map(([b,cp,c],k)=>({k,ty:'SPB'[k],base:b+Math.round((sch-1)*0.7),cp:cp+Math.floor((sch-1)/3)+(tt==='elite'&&sch>=2&&sch<4?1:0),coins:c}))}}
+const PAD={hp:.12,dmg:.1}; // 빈 출전 칸 1개당 체력 +12% · 피해 +10%
 const ADM=1.3; // 아군 피해 배율 (밸런스용)
 function drawSk(u){if(!u.deck.length)u.deck=shuffle(u.m&&u.m.sync<3?[0,0,0,1,1]:[0,0,0,1,1,2]);return u.sk[u.deck.pop()]}
 const eSk=u=>{const r=R();return u.sk[r<.5?0:r<.85?1:2]};
@@ -947,7 +948,7 @@ if(B.fx&&B.fx.kim!=null&&alive(B.E).length){const tg=alive(B.E).sort((a,b)=>a.hp
 return {k:'turn',n:B.turn,rec,speeds:all.map(u=>({side:u.side,i:u.i,v:u.stg?0:u.speed}))}}
 function dmgMul(B,u,def,sk){let m=lvMul(u.lv,def.lv);
 if(u.side==='a'){m*=ADM;if(B.fx.pqAtk&&u.affs.includes('피쿼드호'))m*=1+B.fx.pqAtk;if(B.fx.lcdDmg!=null&&u.affs.includes('LCD 현장추리팀'))m*=1.15;
-if(B.fx.valD!=null&&u.affs.includes('엄지'))m*=1.1;if(B.fx.ricD!=null&&u.affs.includes('중지'))m*=1.1;if(B.fx.hohD!=null&&u.affs.some(a=>a==='환상체 관리직'||a==='LCE E.G.O'))m*=1.1;if(u.repSync!=null)m*=1.15}
+if(B.fx.valD!=null&&u.affs.includes('엄지'))m*=1.1;if(B.fx.ricD!=null&&u.affs.includes('중지'))m*=1.1;if(B.fx.hohD!=null&&u.affs.some(a=>a==='환상체 관리직'||a==='LCE E.G.O'))m*=1.1;if(u.repSync!=null)m*=1.15;if(u.padD)m*=u.padD}
 else{m*=S.mod.dmg;if(B.fx.ezra!=null&&sk.ty==='B')m*=0.75}
 if(def.stg)m*=2;return m}
 function hitSeq(B,act,coins,def,ev,red=0){ // 남은 코인으로 공격 (red: 수비로 깎이는 피해)
@@ -1023,6 +1024,7 @@ B.names=Array(e.count).fill(0).map((_,i)=>n.type==='boss'&&i===0?(n.boss?n.boss.
 B.A=dep.map((m,i)=>mkAlly(m,i));B.E=B.names.map((nm,i)=>{const u=mkFoe(i,e.t,e.lv);u.nm=nm;return u});
 if(npcOn())B.A.forEach(u=>{const d=idById(u.m.id);const k=d.name+'|'+d.sin;const idx=S.npcs.findIndex(id=>repOf(npcById(id)).includes(k));if(idx>=0){u.repSync=idx;B.fx.list.push({idx,nm:`표상 동조 · ${SINNERS[u.sin]}`})}}); // 경상과 같은 표상의 인격이 함께 출전
 if(B.fx.hoh!=null)B.A.forEach(u=>bump(u,10));
+{const k=isProp()?Math.max(0,PROP.DEP-B.A.length):0;B.pad=k;if(k)B.A.forEach(u=>{u.mhp=u.hp=u.shp=Math.round(u.mhp*(1+PAD.hp*k));u.padD=1+PAD.dmg*k})} // 빈 출전 칸 보정: 인원이 적으면 남은 인격이 조금 더 단단하고 세짐
 if(B.rt>=1)topNeed(B,2).forEach(k=>gainRes(B,k,1)); // 총합 1단계: 시작 자원 +2
 syncArr(B);S.screen='battle';render();B.timer=setTimeout(()=>animStartFx(B,()=>play(B)),500);
 }
